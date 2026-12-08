@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Xpeng/moonmsg"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse(Bytes) -> Message raise MsgError
+
+// Errors
+pub suberror MsgError {
+  Invalid(String)
+  Unsupported(String)
+} derive(@debug.Debug)
+pub fn MsgError::reason(Self) -> String
+
+// Types and methods
+pub(all) struct Attachment {
+  filename : String?
+  media_type : String?
+  data : Bytes
+}
+
+pub(all) struct Envelope {
+  message_class : String
+  subject : String?
+  sender_name : String?
+  sender_address : String?
+  recipients : Array[Recipient]
+  text : String?
+  has_html : Bool
+  has_rtf : Bool
+} derive(ToJson, @debug.Debug)
+
+pub(all) struct Message {
+  envelope : Envelope
+  attachments : Array[Attachment]
+}
+
+pub(all) struct Recipient {
+  kind : String
+  name : String?
+  address : String?
+} derive(ToJson, @debug.Debug)
+
+// Type aliases
+
+// Traits

@@ -28,8 +28,15 @@ pub fn parse(bytes : Bytes) -> Message raise MsgError {
     guard row.members.get("__SUBSTG1.0_37010102") is Some(data) else {
       raise Invalid("file attachment has no data stream")
     }
-    let name = match row.text("3707") { Some(n) => Some(n); None => row.text("3704") }
-    attachments.push({ filename: name, media_type: row.text("370E"), data: c.read_stream(data) })
+    let name = match row.text("3707") {
+      Some(n) => Some(n)
+      None => row.text("3704")
+    }
+    attachments.push({
+      filename: name,
+      media_type: row.text("370E"),
+      data: c.read_stream(data),
+    })
   }
-  { envelope, attachments }
+  { envelope, attachments, }
 }

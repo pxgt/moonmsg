@@ -6,9 +6,15 @@ import {
   "moonbitlang/x/fs",
   "moonbitlang/x/sys",
 }
+
+pkgtype(kind: "executable")
+
+supported_targets = "native+js"
+
 options(
-  "is-main": true,
-  "supported-targets": ["native", "js"],
-  "native-stub": ["mkdir_native.c"],
-  targets: { "mkdir_js.mbt": ["js"], "mkdir_native.mbt": ["native", "llvm"] },
+  "native-stub": [ "mkdir_native.c" ],
+  targets: {
+    "mkdir_js.mbt": [ "js" ],
+    "mkdir_native.mbt": [ "native", "llvm" ],
+  },
 )

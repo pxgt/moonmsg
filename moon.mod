@@ -1,8 +1,17 @@
 name = "Xpeng/moonmsg"
+
 version = "0.1.0"
+
 license = "MIT"
+
 repository = "https://github.com/pxgt/moonmsg"
+
 readme = "README.md"
+
 description = "Read binary Outlook MSG messages and extract file attachments."
+
 preferred_target = "js"
-import { "moonbitlang/x@0.5.5" }
+
+import {
+  "moonbitlang/x@0.5.5",
+}

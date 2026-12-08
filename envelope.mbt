@@ -18,13 +18,22 @@ pub(all) struct Envelope {
 } derive(Debug, ToJson)
 
 ///|
-fn Properties::address(self : Properties, preferred : String, fallback : String) -> String? raise MsgError {
-  match self.text(preferred) { Some(s) => Some(s); None => self.text(fallback) }
+fn Properties::address(
+  self : Properties,
+  preferred : String,
+  fallback : String,
+) -> String? raise MsgError {
+  match self.text(preferred) {
+    Some(s) => Some(s)
+    None => self.text(fallback)
+  }
 }
 
 ///|
 fn read_envelope(root : Properties) -> Envelope raise MsgError {
-  guard root.text("001A") is Some(message_class) else { raise Invalid("missing message class") }
+  guard root.text("001A") is Some(message_class) else {
+    raise Invalid("missing message class")
+  }
   let upper = message_class.to_upper()
   guard upper == "IPM.NOTE" || upper.has_prefix("IPM.NOTE.") else {
     raise Unsupported("not a mail message: " + message_class)
@@ -38,10 +47,20 @@ fn read_envelope(root : Properties) -> Envelope raise MsgError {
       Some(3) => "bcc"
       _ => raise Unsupported("unrecognized recipient type")
     }
-    recipients.push({ kind, name: row.text("3001"), address: row.address("39FE", "3003") })
+    recipients.push({
+      kind,
+      name: row.text("3001"),
+      address: row.address("39FE", "3003"),
+    })
   }
-  { message_class, subject: root.text("0037"), sender_name: root.text("0C1A"),
-    sender_address: root.address("5D01", "0C1F"), recipients, text: root.text("1000"),
+  {
+    message_class,
+    subject: root.text("0037"),
+    sender_name: root.text("0C1A"),
+    sender_address: root.address("5D01", "0C1F"),
+    recipients,
+    text: root.text("1000"),
     has_html: root.members.contains("__SUBSTG1.0_10130102"),
-    has_rtf: root.members.contains("__SUBSTG1.0_10090102") }
+    has_rtf: root.members.contains("__SUBSTG1.0_10090102"),
+  }
 }
