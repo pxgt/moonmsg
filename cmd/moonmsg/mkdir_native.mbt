@@ -1,0 +1,8 @@
+///|
+#borrow(path)
+extern "C" fn create_dir_utf8(path : Bytes) -> Int = "moonmsg_create_new_dir"
+
+///|
+fn create_new_dir(dir : String) -> Bool {
+  create_dir_utf8(@utf8.encode(dir + "\u0000")) == 0
+}

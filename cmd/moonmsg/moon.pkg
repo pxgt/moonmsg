@@ -1,0 +1,14 @@
+import {
+  "Xpeng/moonmsg" @msg,
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/sys",
+}
+options(
+  "is-main": true,
+  "supported-targets": ["native", "js"],
+  "native-stub": ["mkdir_native.c"],
+  targets: { "mkdir_js.mbt": ["js"], "mkdir_native.mbt": ["native", "llvm"] },
+)
