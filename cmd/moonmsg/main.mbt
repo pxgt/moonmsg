@@ -14,7 +14,7 @@ fn describe(message : @msg.Message) -> Json {
     files.push({ filename: a.filename, media_type: a.media_type, output: "part-\{i}.bin",
       size: a.data.length(), sha256: @crypto.bytes_to_hex_string(@crypto.sha256(a.data)) })
   }
-  { "mail": message.envelope.to_json(), "attachments": files.to_json() }
+  { "mail": Json(message.envelope), "attachments": Json(files) }
 }
 
 ///|

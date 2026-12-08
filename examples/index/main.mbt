@@ -5,8 +5,8 @@ fn main raise {
   let path = args[args.length() - 1]
   let message = @msg.parse(@fs.read_file_to_bytes(path))
   let record : Json = {
-    "title": Json(message.envelope.subject),
-    "body": Json(message.envelope.text),
+    "title": match message.envelope.subject { Some(s) => String(s); None => Null },
+    "body": match message.envelope.text { Some(s) => String(s); None => Null },
     "contacts": Json(message.envelope.recipients),
   }
   println(record.stringify())
