@@ -10,13 +10,13 @@ from aspose.email_foss import msg
 from sample import BODY, FILES, SUBJECT, build
 
 
-def run(target, *args, error=None):
-    command = ["moon", "run", "cmd/moonmsg", "--target", target, "--", *map(str, args)]
+def run(target, *args, error=None, package="cmd/moonmsg", expected_status=0):
+    command = ["moon", "run", package, "--target", target, "--", *map(str, args)]
     result = subprocess.run(command, capture_output=True, encoding="utf-8")
     if error is not None:
         assert result.returncode != 0 and error in result.stdout, (result.stdout, result.stderr)
         return
-    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert result.returncode == expected_status, (result.stdout, result.stderr)
     return json.loads(result.stdout)
 
 
@@ -83,6 +83,15 @@ def run_cases(target, root):
     run(target, "inspect", path, error="expected binary")
     path.write_bytes((small / "invoice.msg").read_bytes()[:-1])
     run(target, "inspect", path, error="truncated sector")
+    good = small / "invoice.msg"
+    index = run(target, good, package="examples/index")
+    assert index == {"title": SUBJECT, "body": BODY, "contacts": [
+        {"kind": "to", "name": "Desk", "address": "desk@example.test"},
+        {"kind": "cc", "name": "Archive", "address": "archive@example.test"}]}
+    rows = run(target, "inventory", path, good, expected_status=1)
+    assert [row["path"] for row in rows] == [str(path), str(good)]
+    assert "truncated sector" in rows[0]["error"]
+    assert rows[1]["result"] == run(target, "inspect", good)
 
 
 if __name__ == "__main__":

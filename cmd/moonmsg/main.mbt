@@ -40,17 +40,42 @@ fn extract(message : @msg.Message, dir : String, report : String) -> Unit raise 
 }
 
 ///|
+fn read_message(path : String) -> @msg.Message raise {
+  let input = @fs.read_file_to_bytes(path)
+  @msg.parse(input) catch { error => fail(error.reason()) }
+}
+
+///|
+fn inventory(paths : ArrayView[String]) -> Unit {
+  let rows : Array[Json] = []
+  let mut failed = false
+  for path in paths {
+    try {
+      let report = describe(read_message(path))
+      rows.push({ "path": Json(path), "result": report })
+    } catch {
+      err => {
+        failed = true
+        rows.push({ "path": Json(path), "error": Json(err.to_string()) })
+      }
+    }
+  }
+  println(Json(rows).stringify())
+  if failed { @sys.exit(1) }
+}
+
+///|
 fn main {
   let argv = @env.args()
   let args = argv[argument_start():]
+  if args.length() >= 2 && args[0] == "inventory" { return inventory(args[1:]) }
   guard (args.length() == 2 && args[0] == "inspect") ||
         (args.length() == 3 && args[0] == "extract") else {
-    println("usage: moonmsg inspect FILE | moonmsg extract FILE NEW_DIRECTORY")
+    println("usage: moonmsg inspect FILE | extract FILE NEW_DIRECTORY | inventory FILE ...")
     @sys.exit(2)
   }
   try {
-    let input = @fs.read_file_to_bytes(args[1])
-    let message = @msg.parse(input) catch { error => fail(error.reason()) }
+    let message = read_message(args[1])
     let report = describe(message).stringify()
     if args[0] == "extract" { extract(message, args[2], report) }
     println(report)
