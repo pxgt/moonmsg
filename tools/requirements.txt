@@ -1,0 +1,3 @@
+msgforge==1.0.0
+aspose-email-foss==26.3
+compressed-rtf==1.0.7
