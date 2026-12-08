@@ -41,16 +41,18 @@ fn extract(message : @msg.Message, dir : String, report : String) -> Unit raise 
 
 ///|
 fn main {
-  let args = @env.args()
-  guard (args.length() == 3 && args[1] == "inspect") ||
-        (args.length() == 4 && args[1] == "extract") else {
+  let argv = @env.args()
+  let args = argv[argument_start():]
+  guard (args.length() == 2 && args[0] == "inspect") ||
+        (args.length() == 3 && args[0] == "extract") else {
     println("usage: moonmsg inspect FILE | moonmsg extract FILE NEW_DIRECTORY")
     @sys.exit(2)
   }
   try {
-    let message = @msg.parse(@fs.read_file_to_bytes(args[2]))
+    let input = @fs.read_file_to_bytes(args[1])
+    let message = @msg.parse(input) catch { error => fail(error.reason()) }
     let report = describe(message).stringify()
-    if args[1] == "extract" { extract(message, args[3], report) }
+    if args[0] == "extract" { extract(message, args[2], report) }
     println(report)
   } catch {
     err => { println("moonmsg: \{err}"); @sys.exit(1) }

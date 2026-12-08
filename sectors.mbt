@@ -5,6 +5,14 @@ pub suberror MsgError {
 } derive(Debug)
 
 ///|
+pub fn MsgError::reason(self : MsgError) -> String {
+  match self {
+    Invalid(detail) => "invalid MSG: " + detail
+    Unsupported(detail) => "unsupported MSG: " + detail
+  }
+}
+
+///|
 fn word(b : Bytes, off : Int) -> Int {
   b[off].to_int() | (b[off + 1].to_int() << 8)
 }

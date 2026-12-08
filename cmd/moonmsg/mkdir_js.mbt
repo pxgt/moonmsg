@@ -8,3 +8,6 @@ extern "js" fn exclusive(create : (String) -> Unit, dir : String) -> Bool =
 
 ///|
 fn create_new_dir(dir : String) -> Bool { exclusive(mkdir_sync, dir) }
+
+///|
+fn argument_start() -> Int { 2 }

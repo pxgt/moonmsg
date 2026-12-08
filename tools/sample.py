@@ -19,7 +19,7 @@ def build(folder, payloads=FILES):
         parent.mkdir(exist_ok=True)
         path = parent / "report.csv"
         path.write_bytes(payload)
-        mail.attach(str(path), mime_type="text/csv")
+        mail.attach(str(path))
     result = folder / "invoice.msg"
     mail.save(str(result))
     return result
