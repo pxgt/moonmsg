@@ -1,0 +1,6 @@
+import {
+  "Xpeng/moonmsg" @msg,
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+options("is-main": true)
