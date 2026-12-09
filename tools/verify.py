@@ -143,6 +143,16 @@ def verify_encodings(target, root):
     html_only.set_property(0x1013, 0x1F, markup)
     html_only.save(str(path))
     assert run(target, "inspect", path)["mail"]["html"] == markup
+    legacy_html = msg.MapiMessage.create(unicode_strings=False)
+    legacy_html.properties.remove(0x3FFD)
+    legacy_html.set_property(0x1013, 0x1E, "<p>café €</p>".encode("cp1252"))
+    legacy_html.save(str(path))
+    assert run(target, "inspect", path)["mail"]["html"] == "<p>café €</p>"
+    for codec, bom in [("utf-16le", b"\xff\xfe"), ("utf-16be", b"\xfe\xff")]:
+        html_only.properties.remove(0x1013)
+        html_only.set_property(0x1013, 0x0102, bom + markup.encode(codec))
+        html_only.save(str(path))
+        assert run(target, "inspect", path)["mail"]["html"] == markup
     mail.set_property(0x3FFD, 3, 99999)
     mail.save(str(path))
     run(target, "inspect", path, error="code page 99999")
@@ -156,4 +166,4 @@ if __name__ == "__main__":
         sys.exit("Expected native or js")
     with tempfile.TemporaryDirectory() as tmp:
         run_cases(target, Path(tmp))
-    print(f"{target}: both writers, Unicode, addressing, size boundaries, export and rejection checks passed.")
+    print(f"{target}: both writers, 15 code pages, HTML forms, addressing, stream boundaries, export and rejection checks passed.")
