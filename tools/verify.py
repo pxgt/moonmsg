@@ -58,6 +58,7 @@ def index_and_extract(target, folder, path, payloads):
 
 
 def run_cases(target, root):
+    verify_encodings(target, root)
     small = root / "small"
     index_and_extract(target, small, build(small), FILES)
     large = root / "large"
@@ -92,6 +93,59 @@ def run_cases(target, root):
     assert [row["path"] for row in rows] == [str(path), str(good)]
     assert "truncated sector" in rows[0]["error"]
     assert rows[1]["result"] == run(target, "inspect", good)
+
+
+def verify_encodings(target, root):
+    # Independent input bytes from Python's codecs. This writer otherwise
+    # defaults to CP1252 for string-valued STRING8 properties.
+    path = root / "legacy.msg"
+    markup = "<p>原件 €</p>"
+    for page, codec, title in [
+        (1250, "cp1250", "Łódź"), (1251, "cp1251", "Письмо"),
+        (1252, "cp1252", "Résumé €"), (1253, "cp1253", "Αθήνα"),
+        (1254, "cp1254", "Iğdır"), (1255, "cp1255", "שלום"),
+        (1256, "cp1256", "بريد"), (1257, "cp1257", "Rīga"),
+        (1258, "cp1258", "Đông"), (932, "cp932", "添付"),
+        (936, "gbk", "收件箱"), (949, "cp949", "메일"),
+        (950, "cp950", "郵件"), (54936, "gb18030", "郵件😀"),
+        (65001, "utf-8", "📬"),
+    ]:
+        mail = msg.MapiMessage.create(unicode_strings=False)
+        mail.set_property(0x3FFD, 3, page)
+        mail.set_property(0x0037, 0x1E, title.encode(codec))
+        mail.set_property(0x1000, 0x1E, title.encode(codec))
+        mail.set_property(0x3FDE, 3, 65001)
+        mail.set_property(0x1013, 0x0102, markup.encode("utf-8"))
+        # The writer encodes child display names as CP1252. Supply a
+        # reversible carrier for the CP1251 case to check inheritance.
+        child = "Тест" if page == 1251 else "archive"
+        carrier = child.encode(codec).decode("cp1252")
+        mail.add_recipient("audit@example.test", display_name=carrier)
+        mail.add_attachment(carrier + ".txt", b"archive")
+        mail.save(str(path))
+        result = run(target, "inspect", path)
+        env = result["mail"]
+        assert (env["subject"], env["text"], env["html"], env["has_html"]) == (title, title, markup, True), (page, env)
+        assert env["recipients"][0]["name"] == child and result["attachments"][0]["filename"] == child + ".txt", page
+
+    html_only = msg.MapiMessage.create("HTML")
+    html_only.properties.remove(0x1000)
+    html_only.set_property(0x3FDE, 3, 936)
+    html_only.set_property(0x1013, 0x0102, "<p>附件</p>".encode("gbk"))
+    html_only.save(str(path))
+    env = run(target, "inspect", path)["mail"]
+    assert env.get("text") is None and env["html"] == "<p>附件</p>"
+    assert run(target, path, package="examples/index")["html"] == env["html"]
+    html_only.set_property(0x1013, 0x0102, markup.encode("utf-8-sig"))
+    html_only.save(str(path))
+    assert run(target, "inspect", path)["mail"]["html"] == markup
+    html_only.properties.remove(0x1013)
+    html_only.set_property(0x1013, 0x1F, markup)
+    html_only.save(str(path))
+    assert run(target, "inspect", path)["mail"]["html"] == markup
+    mail.set_property(0x3FFD, 3, 99999)
+    mail.save(str(path))
+    run(target, "inspect", path, error="code page 99999")
 
 
 if __name__ == "__main__":

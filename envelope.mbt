@@ -13,6 +13,7 @@ pub(all) struct Envelope {
   sender_address : String?
   recipients : Array[Recipient]
   text : String?
+  html : String?
   has_html : Bool
   has_rtf : Bool
 } derive(Debug, ToJson)
@@ -40,7 +41,7 @@ fn read_envelope(root : Properties) -> Envelope raise MsgError {
   }
   let recipients = []
   for storage in root.storages("__RECIP_VERSION1.0_#") {
-    let row = properties(root.compound, storage, 8)
+    let row = properties(root.compound, storage, 8, fallback_page=root.codepage)
     let kind = match row.numbers.get(0x0c15) {
       Some(1) => "to"
       Some(2) => "cc"
@@ -53,6 +54,7 @@ fn read_envelope(root : Properties) -> Envelope raise MsgError {
       address: row.address("39FE", "3003"),
     })
   }
+  let html = root.html_body()
   {
     message_class,
     subject: root.text("0037"),
@@ -60,7 +62,8 @@ fn read_envelope(root : Properties) -> Envelope raise MsgError {
     sender_address: root.address("5D01", "0C1F"),
     recipients,
     text: root.text("1000"),
-    has_html: root.members.contains("__SUBSTG1.0_10130102"),
+    html,
+    has_html: html is Some(_),
     has_rtf: root.members.contains("__SUBSTG1.0_10090102"),
   }
 }

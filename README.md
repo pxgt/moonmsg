@@ -54,6 +54,19 @@ python tools/verify.py js
 
 ## 支持范围与来源
 
-支持 CFB v3/v4 的常规扇区与小扇区、Unicode 的 `IPM.Note` 邮件、纯文本正文，以及以文件字节存储的附件。没有纯文本字段时，可查看 `has_html` 和 `has_rtf`。初版不还原 HTML 或 RTF 正文；遇到读取范围内的旧编码字段、嵌入式邮件或非文件附件会报告错误。输入上限为 128 MiB 和 65,536 个目录项。CFB v4 和外部 DIFAT 的兼容性仍缺少独立生产者样本，当前独立套件不能据此证明对所有 Outlook 版本的兼容性。
+### 十二月最终兼容目标
+
+本期实现微软 **MS-OXMSG 修订版 18.0（2025-05-20）中普通邮件的只读流程**，底层按照 **MS-CFB 修订版 13.0（2026-10-26）** 读取 v3/v4 容器。交付对象是 `IPM.Note` 邮件及嵌套转发邮件。其他 Outlook 项目类型（联系人、约会、任务）、MSG 写回、RTF 解压和界面渲染均在本期范围之外。[MS-OXMSG 修订记录](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/b046868c-9fbf-41ae-9ffb-8de2bd4eec82) · [MS-CFB 修订记录](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b)
+
+| 月底交付项 | 评审可观察的结果 | 当前进度 |
+| --- | --- | --- |
+| Unicode 和旧编码邮件 | 解码主题、地址、显示名、纯文本及附件名。String8 覆盖 Windows-1250 至 1258、932、936、949、950、54936 和 65001。收件人和附件继承邮件代码页。显式未知代码页报错。 | 已实现，15 个代码页用 Python 编码的非 ASCII 字符独立对照。 |
+| 纯文本及 HTML | `text` 和 `html` 分别保留原文。纯 HTML 邮件返回完整标记，双正文同时保留。支持 0x1013 的二进制、Unicode 和 String8 表示。 | 已实现。可运行 `python tools/verify.py js`，或将目标换为 `native`。 |
+| 普通附件和嵌套转发 | 同名文件独立导出，长度和 SHA-256 可复核。转发邮件须能读取内层主题、正文与附件，并按层级区分同名文件。 | 普通附件已验证。嵌套邮件为本期必交，目前遇到该方法会报错。 |
+| 容器与错误 | v3/v4、常规和小扇区、外部 DIFAT 各有独立样本；盘点遇损坏项记录路径及原因，继续处理下一封。 | v3、大小流边界及错误后的继续处理已验证。v4、外部 DIFAT 的独立样本待补。 |
+
+String8 读取消息代码页（0x3FFD）。缺省或为零时使用调用方的 `fallback_codepage`，默认 1252。二进制 HTML 依次按 BOM、Internet 代码页（0x3FDE）、消息代码页处理，以原文字符串交给调用方。支持列表内的多字节编码依照 WHATWG 解码表处理。输入限额为 128 MiB 和 65,536 个目录项。[消息代码页](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxprops/9199035b-d1c6-4404-9418-c971ead604c2) · [HTML 正文字段](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxprops/dce33134-255b-40f2-8b14-dba534fc298c)
+
+字符集转换依赖 [LL728/moon_encoding 0.2.0](https://mooncakes.io/docs/LL728/moon_encoding@0.2.0)（Apache-2.0）。独立测试使用 Python 标准编码器构造预期字节，由 Aspose.Email FOSS 写入合成 MSG；公开仓库中只包含样本配方。
 
 解析代码按微软公开的 [MS-OXMSG](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/) 和 [MS-CFB](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/) 编写。输入邮件、地址和附件内容由本仓库脚本合成。测试时从 PyPI 安装 [msgforge](https://pypi.org/project/msgforge/1.0.0/) 和 [Aspose.Email FOSS](https://pypi.org/project/aspose-email-foss/26.3/)。仓库提供生成配方与测试，不分发第三方邮件或工具二进制。文件 I/O 与摘要使用包管理器依赖 `moonbitlang/x`。许可证见 [LICENSE](LICENSE)。

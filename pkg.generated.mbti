@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn parse(Bytes) -> Message raise MsgError
+pub fn parse(Bytes, fallback_codepage? : Int) -> Message raise MsgError
 
 // Errors
 pub suberror MsgError {
@@ -29,6 +29,7 @@ pub(all) struct Envelope {
   sender_address : String?
   recipients : Array[Recipient]
   text : String?
+  html : String?
   has_html : Bool
   has_rtf : Bool
 } derive(ToJson, @debug.Debug)

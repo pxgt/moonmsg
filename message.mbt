@@ -12,16 +12,19 @@ pub(all) struct Message {
 }
 
 ///|
-/// Read an Outlook Unicode mail item. Ordinary file attachments retain their
+/// Read an Outlook mail item. Ordinary file attachments retain their
 /// order, original names and exact bytes. Unsupported attachment methods fail
 /// the operation before a caller can mistake a partial message for a complete one.
-pub fn parse(bytes : Bytes) -> Message raise MsgError {
+pub fn parse(
+  bytes : Bytes,
+  fallback_codepage~ : Int32 = 1252,
+) -> Message raise MsgError {
   let c = open_compound(bytes)
-  let root = properties(c, c.entries[0], 32)
+  let root = properties(c, c.entries[0], 32, fallback_page=fallback_codepage)
   let envelope = read_envelope(root)
   let attachments = []
   for storage in root.storages("__ATTACH_VERSION1.0_#") {
-    let row = properties(c, storage, 8)
+    let row = properties(c, storage, 8, fallback_page=root.codepage)
     guard row.numbers.get(0x3705) is Some(1) else {
       raise Unsupported("expected a by-value file attachment")
     }

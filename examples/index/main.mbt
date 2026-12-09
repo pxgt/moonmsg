@@ -15,5 +15,8 @@ fn main raise {
     },
     "contacts": Json(message.envelope.recipients),
   }
+  if message.envelope.html is Some(html) && record is Object(fields) {
+    fields["html"] = Json(html)
+  }
   println(record.stringify())
 }
