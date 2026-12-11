@@ -111,14 +111,3 @@ fn Properties::rtf_body(self : Properties) -> Bytes? raise MsgError {
   }
   Some(unpack_rtf(self.compound.read_stream(entry)))
 }
-
-///|
-/// Keep raw bytes available even when a document exceeds the text parser's limits.
-fn rtf_preview(source : Bytes) -> String? {
-  let parsed = @rtf.parse(source)
-  if parsed.has_errors() {
-    return None
-  }
-  let paragraphs = parsed.document.paragraphs.filter(p => p.region == Body)
-  Some(paragraphs.map(p => p.text()).join("\n"))
-}

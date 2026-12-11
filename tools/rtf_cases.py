@@ -53,6 +53,24 @@ def verify_rtf(run, target, folder):
     stored[12:16] = b"test"
     write_msg(path, bytes(stored))
     assert run(target, "inspect", path)["mail"]["rtf_text"] == VISIBLE
+    # The visible characters are specified independently of the preview reader.
+    source = (br"{\rtf1\ansi\ansicpg936{\fonttbl{\f0 Gone;}}"
+              br"{\*\testdest omit}{\v hidden}\'c4\'e3\'ba\'c3 "
+              br"{\uc2\u945??}\u946? \u-10179?\u-8704? {\pict\bin3 }{}"
+              br"}\{ok\}}")
+    write_msg(path, compress(source))
+    result = run(target, "inspect", path)["mail"]
+    assert result["rtf_text"] == "你好 αβ 😀 {ok}", result
+    for tag, value in [(0x1000, "Original plain"), (0x1013, "<p>Original HTML</p>")]:
+        mail = msg.MapiMessage.create("Two representations")
+        mail.properties.remove(0x1000)
+        mail.set_property(0x1009, 0x0102, compress(RTF))
+        mail.set_property(tag, 0x1F, value)
+        mail.save(str(path))
+        env = run(target, "inspect", path)["mail"]
+        assert env["rtf_text"] == VISIBLE
+        assert env.get("text") == (value if tag == 0x1000 else None)
+        assert env.get("html") == (value if tag == 0x1013 else None)
 
 
 if __name__ == "__main__":

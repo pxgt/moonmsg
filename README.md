@@ -36,7 +36,7 @@ moon run examples/index --target js -- samples-generated/rtf-only.msg
 moon run cmd/moonmsg --target js -- extract samples-generated/rtf-only.msg samples-generated/rtf-export
 ```
 
-`mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。可见正文通过 [MoonRTF 0.2.0](https://mooncakes.io/docs/tlhuecdkoyg/MoonRTF@0.2.0) 提取；压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
+`mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。检索预览处理正文分组、段落、Unicode 与其备用字符、消息中 RTF 声明的 ANSI 代码页及十六进制转义，跳过隐藏文字、字体表、图片与二进制区段。版面保真读取使用导出的 RTF 原文。压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
 
 ### 导出一张工单的全部附件
 
