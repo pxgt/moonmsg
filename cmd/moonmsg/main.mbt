@@ -29,6 +29,11 @@ fn extract(message : @msg.Message, dir : String, report : String) -> Unit raise 
   }
   let created = []
   try {
+    if message.rtf is Some(rtf) {
+      let path = dir + "/body.rtf"
+      created.push(path)
+      @fs.write_bytes_to_file(path, rtf)
+    }
     for i, a in message.attachments {
       let path = dir + "/part-\{i}.bin"
       created.push(path)

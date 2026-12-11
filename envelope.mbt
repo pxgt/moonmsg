@@ -16,6 +16,7 @@ pub(all) struct Envelope {
   html : String?
   has_html : Bool
   has_rtf : Bool
+  rtf_text : String?
 } derive(Debug, ToJson)
 
 ///|
@@ -31,7 +32,7 @@ fn Properties::address(
 }
 
 ///|
-fn read_envelope(root : Properties) -> Envelope raise MsgError {
+fn read_envelope(root : Properties, rtf : Bytes?) -> Envelope raise MsgError {
   guard root.text("001A") is Some(message_class) else {
     raise Invalid("missing message class")
   }
@@ -64,6 +65,7 @@ fn read_envelope(root : Properties) -> Envelope raise MsgError {
     text: root.text("1000"),
     html,
     has_html: html is Some(_),
-    has_rtf: root.members.contains("__SUBSTG1.0_10090102"),
+    has_rtf: rtf is Some(_),
+    rtf_text: rtf.bind(rtf_preview),
   }
 }

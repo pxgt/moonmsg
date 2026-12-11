@@ -9,6 +9,7 @@ pub(all) struct Attachment {
 pub(all) struct Message {
   envelope : Envelope
   attachments : Array[Attachment]
+  rtf : Bytes?
 }
 
 ///|
@@ -21,7 +22,8 @@ pub fn parse(
 ) -> Message raise MsgError {
   let c = open_compound(bytes)
   let root = properties(c, c.entries[0], 32, fallback_page=fallback_codepage)
-  let envelope = read_envelope(root)
+  let rtf = root.rtf_body()
+  let envelope = read_envelope(root, rtf)
   let attachments = []
   for storage in root.storages("__ATTACH_VERSION1.0_#") {
     let row = properties(c, storage, 8, fallback_page=root.codepage)
@@ -41,5 +43,5 @@ pub fn parse(
       data: c.read_stream(data),
     })
   }
-  { envelope, attachments, }
+  { envelope, attachments, rtf, }
 }

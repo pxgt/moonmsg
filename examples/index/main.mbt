@@ -11,7 +11,7 @@ fn main raise {
     },
     "body": match message.envelope.text {
       Some(s) => Json(s)
-      None => Json::null()
+      None => message.envelope.rtf_text.map_or(Json::null(), Json::string)
     },
     "contacts": Json(message.envelope.recipients),
   }

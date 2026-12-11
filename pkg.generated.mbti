@@ -32,11 +32,13 @@ pub(all) struct Envelope {
   html : String?
   has_html : Bool
   has_rtf : Bool
+  rtf_text : String?
 } derive(ToJson, @debug.Debug)
 
 pub(all) struct Message {
   envelope : Envelope
   attachments : Array[Attachment]
+  rtf : Bytes?
 }
 
 pub(all) struct Recipient {

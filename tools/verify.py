@@ -8,6 +8,7 @@ import tempfile
 
 from aspose.email_foss import msg
 from sample import BODY, FILES, SUBJECT, build
+from rtf_cases import verify_rtf
 
 
 def run(target, *args, error=None, package="cmd/moonmsg", expected_status=0):
@@ -58,6 +59,7 @@ def index_and_extract(target, folder, path, payloads):
 
 
 def run_cases(target, root):
+    verify_rtf(run, target, root)
     verify_encodings(target, root)
     small = root / "small"
     index_and_extract(target, small, build(small), FILES)

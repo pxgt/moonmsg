@@ -25,6 +25,19 @@ moon run examples/index --target js -- samples-generated/invoice.msg
 
 该示例从独立包导入公开的 `parse(Bytes)`，生成含标题、正文和收件人的 JSON。使用者可以将记录送给自己的索引器。[示例源码](examples/index/main.mbt)
 
+### 读取只有 RTF 正文的邮件
+
+用同一虚拟环境生成没有纯文本、没有 HTML 的普通邮件。输入和导出目录须使用新名称。
+
+```sh
+python tools/rtf_cases.py samples-generated/rtf-only.msg
+moon run cmd/moonmsg --target js -- inspect samples-generated/rtf-only.msg
+moon run examples/index --target js -- samples-generated/rtf-only.msg
+moon run cmd/moonmsg --target js -- extract samples-generated/rtf-only.msg samples-generated/rtf-export
+```
+
+`mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。可见正文通过 [MoonRTF 0.2.0](https://mooncakes.io/docs/tlhuecdkoyg/MoonRTF@0.2.0) 提取；压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
+
 ### 导出一张工单的全部附件
 
 ```sh
@@ -56,12 +69,13 @@ python tools/verify.py js
 
 ### 十二月最终兼容目标
 
-本期实现微软 **MS-OXMSG 修订版 18.0（2025-05-20）中普通邮件的只读流程**，底层按照 **MS-CFB 修订版 13.0（2026-10-26）** 读取 v3/v4 容器。交付对象是 `IPM.Note` 邮件及嵌套转发邮件。其他 Outlook 项目类型（联系人、约会、任务）、MSG 写回、RTF 解压和界面渲染均在本期范围之外。[MS-OXMSG 修订记录](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/b046868c-9fbf-41ae-9ffb-8de2bd4eec82) · [MS-CFB 修订记录](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b)
+本期实现微软 **MS-OXMSG 修订版 18.0（2025-05-20）中普通邮件的只读流程**，底层按照 **MS-CFB 修订版 13.0（2026-10-26）** 读取 v3/v4 容器。交付对象是 `IPM.Note` 邮件及嵌套转发邮件。其他 Outlook 项目类型（联系人、约会、任务）、MSG 写回和界面渲染均在本期范围之外。[MS-OXMSG 修订记录](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/b046868c-9fbf-41ae-9ffb-8de2bd4eec82) · [MS-CFB 修订记录](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b)
 
 | 月底交付项 | 评审可观察的结果 | 当前进度 |
 | --- | --- | --- |
 | Unicode 和旧编码邮件 | 解码主题、地址、显示名、纯文本及附件名。String8 覆盖 Windows-1250 至 1258、932、936、949、950、54936 和 65001。收件人和附件继承邮件代码页。显式未知代码页报错。 | 已实现，15 个代码页用 Python 编码的非 ASCII 字符独立对照。 |
 | 纯文本及 HTML | `text` 和 `html` 分别保留原文。纯 HTML 邮件返回完整标记，双正文同时保留。支持 0x1013 的二进制、Unicode 和 String8 表示。 | 已实现。可运行 `python tools/verify.py js`，或将目标换为 `native`。 |
+| RTF 正文 | 按 MS-OXRTFCP 15.0 解开 0x1009 的 LZFu 压缩及 MELA 原样封装，公开 API 返回原始 RTF 字节，CLI 可导出 body.rtf。RTF 单正文可索引，多种正文并存时各自保留。 | 已实现。用独立压缩器构造输入，对照原始字节和含中文的可见正文。 |
 | 普通附件和嵌套转发 | 同名文件独立导出，长度和 SHA-256 可复核。转发邮件须能读取内层主题、正文与附件，并按层级区分同名文件。 | 普通附件已验证。嵌套邮件为本期必交，目前遇到该方法会报错。 |
 | 容器与错误 | v3/v4、常规和小扇区、外部 DIFAT 各有独立样本；盘点遇损坏项记录路径及原因，继续处理下一封。 | v3、大小流边界及错误后的继续处理已验证。v4、外部 DIFAT 的独立样本待补。 |
 
