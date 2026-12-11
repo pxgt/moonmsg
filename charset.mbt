@@ -1,5 +1,13 @@
 ///|
 fn decode_codepage(data : Bytes, page : Int32) -> String raise MsgError {
+  if page == 20127 {
+    for byte in data {
+      guard byte < 128 else {
+        raise Invalid("non-ASCII byte in declared US-ASCII text")
+      }
+    }
+    return String::from_iter(data.iter().map(b => b.to_char()))
+  }
   let label = match page {
     1250..<=1258 => "windows-\{page}"
     65001 => "utf-8"

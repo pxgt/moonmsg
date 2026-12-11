@@ -38,6 +38,8 @@ moon run cmd/moonmsg --target js -- extract samples-generated/rtf-only.msg sampl
 
 `mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。检索预览处理正文分组、段落、Unicode 与其备用字符、消息中 RTF 声明的 ANSI 代码页及十六进制转义，跳过隐藏文字、字体表、图片与二进制区段。版面保真读取使用导出的 RTF 原文。压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
 
+另可执行 `python tools/check_public_rtf.py js`。脚本临时下载固定版本的 [Apache POI Outlook 3.0 样本](https://github.com/apache/poi/blob/9af0ab6b9eadf71f7a3f1ea1a8877d286f112e1c/test-data/hsmf/outlook_30_msg.msg)，核对原件摘要，再与独立读取器取得的 25,200 字节 RTF 正文比较。
+
 ### 导出一张工单的全部附件
 
 ```sh
@@ -73,7 +75,7 @@ python tools/verify.py js
 
 | 月底交付项 | 评审可观察的结果 | 当前进度 |
 | --- | --- | --- |
-| Unicode 和旧编码邮件 | 解码主题、地址、显示名、纯文本及附件名。String8 覆盖 Windows-1250 至 1258、932、936、949、950、54936 和 65001。收件人和附件继承邮件代码页。显式未知代码页报错。 | 已实现，15 个代码页用 Python 编码的非 ASCII 字符独立对照。 |
+| Unicode 和旧编码邮件 | 解码主题、地址、显示名、纯文本及附件名。String8 覆盖 US-ASCII（20127）、Windows-1250 至 1258、932、936、949、950、54936 和 65001。收件人和附件继承邮件代码页。显式未知代码页报错。 | 已实现，16 个代码页用 Python 编码的非 ASCII 字符独立对照。 |
 | 纯文本及 HTML | `text` 和 `html` 分别保留原文。纯 HTML 邮件返回完整标记，双正文同时保留。支持 0x1013 的二进制、Unicode 和 String8 表示。 | 已实现。可运行 `python tools/verify.py js`，或将目标换为 `native`。 |
 | RTF 正文 | 按 MS-OXRTFCP 15.0 解开 0x1009 的 LZFu 压缩及 MELA 原样封装，公开 API 返回原始 RTF 字节，CLI 可导出 body.rtf。RTF 单正文可索引，多种正文并存时各自保留。 | 已实现。用独立压缩器构造输入，对照原始字节和含中文的可见正文。 |
 | 普通附件和嵌套转发 | 同名文件独立导出，长度和 SHA-256 可复核。转发邮件须能读取内层主题、正文与附件，并按层级区分同名文件。 | 普通附件已验证。嵌套邮件为本期必交，目前遇到该方法会报错。 |
