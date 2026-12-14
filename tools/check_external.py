@@ -4,11 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
-from urllib.request import urlopen
 
 from aspose.email_foss.cfb.writer import CFBDocument
 from compressed_rtf import decompress
-from check_public_rtf import REV
+from check_public_rtf import download
 from verify import run
 
 CASES = {
@@ -61,9 +60,7 @@ def check(target, cache):
         for name, sha in CASES.items():
             path = (cache or Path(temp)) / name
             if cache is None:
-                url = f"https://raw.githubusercontent.com/apache/poi/{REV}/test-data/hsmf/{name}"
-                with urlopen(url, timeout=60) as response:
-                    path.write_bytes(response.read())
+                path.write_bytes(download(name, sha))
             assert hashlib.sha256(path.read_bytes()).hexdigest() == sha
             dest = Path(temp) / (name + "-export")
             result = run(target, "extract", path, dest)
