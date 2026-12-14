@@ -48,7 +48,7 @@ fn unpack_rtf(stream : Bytes) -> Bytes raise MsgError {
   let mut write_at = rtf_dictionary_seed.length()
   let mut initialized = write_at
   let mut pos = 0
-  let output = @buffer.new()
+  let output = @buffer.Buffer()
   while pos < payload.length() {
     let flags = payload[pos].to_int()
     pos += 1

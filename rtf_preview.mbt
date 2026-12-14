@@ -77,8 +77,8 @@ fn visible_rtf(source : Bytes) -> String raise MsgError {
   }
   let mut pending = 0
   let parents : Array[TextGroup] = []
-  let ansi = @buffer.new()
-  let out = @buffer.new()
+  let ansi = @buffer.Buffer()
+  let out = @buffer.Buffer()
   let mut pos = 0
   while pos < source.length() {
     let byte = source[pos]

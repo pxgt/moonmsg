@@ -108,7 +108,7 @@ def verify_encodings(target, root):
     path = root / "legacy.msg"
     markup = "<p>原件 €</p>"
     for page, codec, title in [
-        (20127, "ascii", "Archive"), (1250, "cp1250", "Łódź"), (1251, "cp1251", "Письмо"),
+        (28591, "latin-1", "Café £"), (20127, "ascii", "Archive"), (1250, "cp1250", "Łódź"), (1251, "cp1251", "Письмо"),
         (1252, "cp1252", "Résumé €"), (1253, "cp1253", "Αθήνα"),
         (1254, "cp1254", "Iğdır"), (1255, "cp1255", "שלום"),
         (1256, "cp1256", "بريد"), (1257, "cp1257", "Rīga"),
@@ -173,4 +173,4 @@ if __name__ == "__main__":
         sys.exit("Expected native or js")
     with tempfile.TemporaryDirectory() as tmp:
         run_cases(target, Path(tmp))
-    print(f"{target}: both writers, 16 code pages, HTML forms, addressing, stream boundaries, export and rejection checks passed.")
+    print(f"{target}: both writers, 17 code pages, HTML forms, addressing, stream boundaries, export and rejection checks passed.")
