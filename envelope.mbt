@@ -6,6 +6,12 @@ pub(all) struct Recipient {
 } derive(Debug, ToJson)
 
 ///|
+pub extend Recipient with @debug.Debug::{to_repr}
+
+///|
+pub extend Recipient with ToJson::{to_json}
+
+///|
 pub(all) struct Envelope {
   message_class : String
   subject : String?
@@ -18,6 +24,12 @@ pub(all) struct Envelope {
   has_rtf : Bool
   rtf_text : String?
 } derive(Debug, ToJson)
+
+///|
+pub extend Envelope with @debug.Debug::{to_repr}
+
+///|
+pub extend Envelope with ToJson::{to_json}
 
 ///|
 fn Properties::address(

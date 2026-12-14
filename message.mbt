@@ -94,8 +94,8 @@ fn read_message(
         }
         embedded.push({ index, filename, media_type, message, })
       }
-      Some(method) =>
-        raise Unsupported("part \{index}: attachment method \{method}")
+      Some(mode) =>
+        raise Unsupported("part \{index}: attachment method \{mode}")
       None => raise Invalid("part \{index}: missing attachment method")
     }
   }

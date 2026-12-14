@@ -14,6 +14,7 @@ pub suberror MsgError {
   Unsupported(String)
 } derive(@debug.Debug)
 pub fn MsgError::reason(Self) -> String
+pub fn MsgError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 pub(all) struct Attachment {
@@ -42,6 +43,8 @@ pub(all) struct Envelope {
   has_rtf : Bool
   rtf_text : String?
 } derive(ToJson, @debug.Debug)
+pub fn Envelope::to_json(Self) -> Json
+pub fn Envelope::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Message {
   envelope : Envelope
@@ -55,6 +58,8 @@ pub(all) struct Recipient {
   name : String?
   address : String?
 } derive(ToJson, @debug.Debug)
+pub fn Recipient::to_json(Self) -> Json
+pub fn Recipient::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

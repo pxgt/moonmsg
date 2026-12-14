@@ -89,7 +89,7 @@ fn walk(message : @msg.Message, dest : String?, log : ExportLog) -> Json raise {
   if dest is Some(dir) {
     let path = dir + "/manifest.json"
     log.files.push(path)
-    @fs.write_string_to_file(path, report.stringify())
+    @fs.write_bytes_to_file(path, @utf8.encode(report.stringify()))
   }
   report
 }

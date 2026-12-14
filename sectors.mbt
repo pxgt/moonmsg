@@ -5,6 +5,9 @@ pub suberror MsgError {
 } derive(Debug)
 
 ///|
+pub extend MsgError with @debug.Debug::{to_repr}
+
+///|
 pub fn MsgError::reason(self : MsgError) -> String {
   match self {
     Invalid(detail) => "invalid MSG: " + detail
@@ -175,7 +178,7 @@ fn SectorFile::read_blocks(
       Some(n) => (n - output.length()).min(self.size)
       None => self.size
     }
-    output.write_bytes(self.bytes[off:off + take])
+    output.write_bytesview(self.bytes[off:off + take])
   }
   output.to_bytes()
 }

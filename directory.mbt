@@ -154,7 +154,7 @@ fn Compound::read_stream(
     guard end <= self.mini.length() else {
       raise Invalid("mini stream outside root")
     }
-    buf.write_bytes(self.mini[off:end])
+    buf.write_bytesview(self.mini[off:end])
   }
   buf.to_bytes()
 }

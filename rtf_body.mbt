@@ -16,7 +16,7 @@ let rtf_crc_table : FixedArray[UInt32] = FixedArray::makei(256, i => {
 fn rtf_crc(data : BytesView) -> UInt32 {
   let mut sum = 0U
   for byte in data {
-    let index = ((sum ^ byte.to_uint()) & 255U).to_int()
+    let index = ((sum ^ byte.to_uint()) & 255U).reinterpret_as_int()
     sum = (sum >> 8) ^ rtf_crc_table[index]
   }
   sum

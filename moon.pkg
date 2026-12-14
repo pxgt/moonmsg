@@ -1,5 +1,6 @@
 import {
   "LL728/moon_encoding" @charset,
   "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf16",
 }
