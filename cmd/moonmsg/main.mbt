@@ -8,53 +8,97 @@ priv struct FileInfo {
 } derive(ToJson)
 
 ///|
-fn describe(message : @msg.Message) -> Json {
+priv struct EmbeddedInfo {
+  filename : String?
+  media_type : String?
+  index : Int32
+  output : String
+  message : Json
+} derive(ToJson)
+
+///|
+priv struct ExportLog {
+  files : Array[String]
+  dirs : Array[String]
+}
+
+///|
+fn ExportLog::rollback(self : ExportLog) -> Unit {
+  for path in self.files {
+    @fs.remove_file(path) catch {
+      _ => ()
+    }
+  }
+  for path in self.dirs.rev() {
+    @fs.remove_dir(path) catch {
+      _ => ()
+    }
+  }
+}
+
+///|
+/// Use one traversal for inspection and export. Every path stored in the
+/// manifest is relative to the directory of the owning message.
+fn walk(message : @msg.Message, dest : String?, log : ExportLog) -> Json raise {
+  if dest is Some(dir) {
+    guard create_new_dir(dir) else {
+      fail("output directory must be new and its parent must exist")
+    }
+    log.dirs.push(dir)
+    if message.rtf is Some(rtf) {
+      let path = dir + "/body.rtf"
+      log.files.push(path)
+      @fs.write_bytes_to_file(path, rtf)
+    }
+  }
   let files : Array[FileInfo] = []
-  for i, a in message.attachments {
+  for a in message.attachments {
+    let output = "part-\{a.index}.bin"
+    if dest is Some(dir) {
+      let path = dir + "/" + output
+      log.files.push(path)
+      @fs.write_bytes_to_file(path, a.data)
+    }
     files.push({
       filename: a.filename,
       media_type: a.media_type,
-      output: "part-\{i}.bin",
+      output,
       size: a.data.length(),
       sha256: @crypto.bytes_to_hex_string(@crypto.sha256(a.data)),
     })
   }
-  { "mail": Json(message.envelope), "attachments": Json(files) }
+  let children : Array[EmbeddedInfo] = []
+  for child in message.embedded {
+    let output = "mail-\{child.index}"
+    let location = dest.map(dir => dir + "/" + output)
+    children.push({
+      filename: child.filename,
+      media_type: child.media_type,
+      index: child.index,
+      output,
+      message: walk(child.message, location, log),
+    })
+  }
+  let report : Json = {
+    "mail": Json(message.envelope),
+    "attachments": Json(files),
+  }
+  if !children.is_empty() && report is Object(fields) {
+    fields["embedded"] = Json(children)
+  }
+  if dest is Some(dir) {
+    let path = dir + "/manifest.json"
+    log.files.push(path)
+    @fs.write_string_to_file(path, report.stringify())
+  }
+  report
 }
 
 ///|
-fn extract(message : @msg.Message, dir : String, report : String) -> Unit raise {
-  guard create_new_dir(dir) else {
-    fail("output directory must be new and its parent must exist")
-  }
-  let created = []
-  try {
-    if message.rtf is Some(rtf) {
-      let path = dir + "/body.rtf"
-      created.push(path)
-      @fs.write_bytes_to_file(path, rtf)
-    }
-    for i, a in message.attachments {
-      let path = dir + "/part-\{i}.bin"
-      created.push(path)
-      @fs.write_bytes_to_file(path, a.data)
-    }
-    let manifest = dir + "/manifest.json"
-    created.push(manifest)
-    @fs.write_string_to_file(manifest, report)
-  } catch {
-    err => {
-      for path in created {
-        @fs.remove_file(path) catch {
-          _ => ()
-        }
-      }
-      @fs.remove_dir(dir) catch {
-        _ => ()
-      }
-      raise err
-    }
-  }
+fn describe(message : @msg.Message, dest? : String) -> Json raise {
+  let log : ExportLog = { files: [], dirs: [], }
+  errdefer log.rollback()
+  walk(message, dest, log)
 }
 
 ///|
@@ -102,11 +146,12 @@ fn main {
   }
   try {
     let message = read_message(args[1])
-    let report = describe(message).stringify()
-    if args[0] == "extract" {
-      extract(message, args[2], report)
+    let report = if args[0] == "extract" {
+      describe(message, dest=args[2])
+    } else {
+      describe(message)
     }
-    println(report)
+    println(report.stringify())
   } catch {
     err => {
       println("moonmsg: \{err}")

@@ -79,9 +79,14 @@ def run_cases(target, root):
     assert not (root / "report.csv").exists()
     second.add_embedded_message_attachment(msg.MapiMessage.create("Forwarded", "Nested"))
     second.save(str(path))
-    refused = root / "refused"
-    run(target, "extract", path, refused, error="by-value")
-    assert not refused.exists()
+    forwarded = root / "forwarded"
+    child, = run(target, "extract", path, forwarded)["embedded"]
+    assert (child["index"], child["output"]) == (1, "mail-1")
+    assert child["message"]["mail"]["subject"] == "Forwarded"
+    assert child["message"]["mail"]["text"] == "Nested"
+    manifest = forwarded / "mail-1/manifest.json"
+    assert json.loads(manifest.read_bytes()) == child["message"]
+    assert (forwarded / "part-0.bin").read_bytes() == b""
     path.write_bytes(b"From: a@example.test\r\nSubject: Text mail\r\n\r\nHi\r\n")
     run(target, "inspect", path, error="expected binary")
     path.write_bytes((small / "invoice.msg").read_bytes()[:-1])
