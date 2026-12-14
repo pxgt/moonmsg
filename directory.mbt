@@ -32,6 +32,11 @@ fn wide(data : Bytes, begin : Int32, end : Int32) -> String raise MsgError {
 fn open_compound(b : Bytes) -> Compound raise MsgError {
   let f = open_sectors(b)
   let dir = f.read_blocks(dword(b, 48), None)
+  let declared = dword(b, 40)
+  if (f.size == 4096 && declared != dir.length() / f.size) ||
+    (f.size == 512 && declared != 0) {
+    raise Invalid("directory sector count mismatch")
+  }
   guard dir.length() > 0 && dir.length() / 128 <= 65536 else {
     raise Invalid("invalid directory size")
   }

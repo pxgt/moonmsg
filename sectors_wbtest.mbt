@@ -46,3 +46,24 @@ test "Unicode rejects invalid length and unpaired surrogates" {
     assert_true(rejected)
   }
 }
+
+///|
+test "allocation tables distinguish FAT from external DIFAT markers" {
+  check_table_markers([-3, -4, -2], [0], [1])
+  for bad in [[-3, -3], [-4, -4], [-3], []] {
+    let rejected = try {
+      check_table_markers(bad, [0], [1])
+      false
+    } catch {
+      Invalid(_) => true
+      _ => false
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+test "Latin-1 keeps control bytes distinct from Windows-1252" {
+  assert_eq(decode_codepage(b"\x80\xe9", 28591), "\u0080é")
+  assert_eq(decode_codepage(b"\x80\xe9", 1252), "€é")
+}

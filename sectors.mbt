@@ -78,10 +78,12 @@ fn open_sectors(b : Bytes) -> SectorFile raise MsgError {
   }
   let mut ext = dword(b, 68)
   let seen : Map[Int32, Bool] = Map([])
+  let pages : Array[Int32] = []
   for _ in 0..<ext_count {
     let start = sector_offset(ext, count, size)
     guard !seen.contains(ext) else { raise Invalid("cyclic DIFAT") }
     seen[ext] = true
+    pages.push(ext)
     for j in 0..<(size / 4 - 1) {
       let id = dword(b, start + j * 4)
       if id != -1 {
@@ -104,7 +106,28 @@ fn open_sectors(b : Bytes) -> SectorFile raise MsgError {
       fat.push(dword(b, start + j * 4))
     }
   }
+  check_table_markers(fat, ids, pages)
   { bytes: b, size, count, fat, }
+}
+
+///|
+/// A FAT sector must be marked FATSECT in the allocation table itself.
+/// DIFAT pages have a different marker even though both store sector IDs.
+fn check_table_markers(
+  fat : Array[Int32],
+  ids : Array[Int32],
+  pages : Array[Int32],
+) -> Unit raise MsgError {
+  for id in ids {
+    guard id >= 0 && id < fat.length() && fat[id] == -3 else {
+      raise Invalid("missing FAT sector marker")
+    }
+  }
+  for page in pages {
+    guard page >= 0 && page < fat.length() && fat[page] == -4 else {
+      raise Invalid("missing DIFAT sector marker")
+    }
+  }
 }
 
 ///|
