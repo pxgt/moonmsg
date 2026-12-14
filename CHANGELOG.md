@@ -1,3 +1,7 @@
+# MoonMSG 0.2.1
+
+Build the independent consumer in a separate output directory from the README example. This avoids an intermittent MSVC LNK1104 when relinking a just-run executable on Windows. Public library and CLI behavior are unchanged.
+
 # MoonMSG 0.2.0
 
 - Read nested IPM.Note attachments, including both standard 24-byte headers and a 32-byte writer variant. Each child has its own text, HTML, RTF, recipients and files. File and mail indices are local to the containing message.

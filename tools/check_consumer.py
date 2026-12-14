@@ -12,7 +12,7 @@ from forward import build, FILES, RTFS
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "Xpeng/moonmsg"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 CHECK = r'''
 fn check_tree(m : @mail.Message) -> Json {
@@ -88,7 +88,10 @@ def check(target, root, local):
     assert json.loads(command(client, *args)) == [1, expected_mail["embedded"][0]["message"]["mail"], 6]
     app.write_text(CHECK, encoding="utf8")
     (client / "moon.pkg").write_text(pkg.replace("import {", 'import {\n  "moonbitlang/x/crypto",'), encoding="utf8")
-    assert json.loads(command(client, *args)) == want(expected_mail)
+    # Do not relink a just-executed reader.exe on Windows. Keep a distinct
+    # build directory for the second program on every target.
+    full = ("moon", "run", ".", "--target", target, "--target-dir", str(root / "api-build"), "--", str(path))
+    assert json.loads(command(client, *full)) == want(expected_mail)
     print("PASS README and independent public API: 4 envelopes, every part, 6 file byte strings, 2 RTF originals")
 
 
