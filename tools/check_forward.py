@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
+import os
 import tempfile
 
 from aspose.email_foss.cfb.writer import CFBWriter, CFBDocument
@@ -66,6 +68,70 @@ def verify_tree(dest, report):
         assert json.loads(actual[f].decode("utf8")) == obj, f
 
 
+def check_rollback(target, work, source):
+    # Force an actual write error after parent files have been created.
+    # Linux limits a whole path to 4096 bytes even with short components.
+    if not sys.platform.startswith("linux"):
+        return
+    parent = work.resolve()
+    limit = os.pathconf(parent, "PC_PATH_MAX")
+    if limit != 4096:
+        return
+    while len(os.fsencode(parent)) + 201 < limit - 100:
+        parent /= "d" * 199
+        parent.mkdir()
+    remaining = limit - 23 - len(os.fsencode(parent)) - 1
+    if remaining > 240:
+        parent /= "q" * 149
+        parent.mkdir()
+        remaining -= 150
+    dest = parent / ("r" * remaining)
+    assert len(os.fsencode(dest / "mail-1/body.rtf")) < limit
+    assert len(os.fsencode(dest / "mail-1/mail-1/part-0.bin")) >= limit
+    sibling = parent / "keep"
+    sibling.write_bytes(b"preserve")
+    run(target, "extract", source, dest, error="moonmsg:")
+    assert not dest.exists() and sibling.read_bytes() == b"preserve"
+    print(target, "nested write failure rolled back, adjacent file retained")
+
+
+def check_depth(target, work):
+    from aspose.email_foss import msg
+    from forward import forward
+    from copy import deepcopy
+
+    path = work / "depth.msg"
+    root = msg.MapiMessage.create("Outer", "Body")
+    forward(root, msg.MapiMessage.create("Inner", "Text"))
+    root.save(str(path))
+    doc = CFBDocument.from_file(path)
+    original = member(branch(doc.root, 0), CHILD)
+    current = original
+    wrapper = deepcopy(doc.root)
+    template = deepcopy(original)
+    # Grow one branch from an independent wrapper with one attachment.
+    for depth in range(2, 34):
+        deeper = deepcopy(template)
+        current.children = [deepcopy(c) for c in wrapper.children
+                            if not c.name.lower().startswith("__nameid")]
+        slot = branch(current, 0)
+        slot.children.remove(member(slot, CHILD))
+        slot.children.append(deeper)
+        current = deeper
+        if depth == 32:
+            path.write_bytes(CFBWriter.to_bytes(doc))
+            report = run(target, "inspect", path)
+            for _ in range(32):
+                child, = report["embedded"]
+                report = child["message"]
+            assert report["mail"]["subject"] == "Inner"
+    path.write_bytes(CFBWriter.to_bytes(doc))
+    dest = work / "depth-limit"
+    run(target, "extract", path, dest, error="more than 32 embedded message levels")
+    assert not dest.exists()
+    print(target, "32 embedded levels accepted, 33 refused")
+
+
 def exercise(target, work):
     good = expected()
     for major, standard in [(3, False), (3, True), (4, True)]:
@@ -85,6 +151,9 @@ def exercise(target, work):
         assert path.read_bytes() == source
         print(target, f"v{major} / {24 if standard else 32}-byte embedded header:",
               "4 messages, 6 files, 2 RTF originals and 4 manifests verified")
+
+    check_rollback(target, work, path)
+    check_depth(target, work)
 
     def reject(label, raw, detail):
         bad = work / (label + ".msg")
