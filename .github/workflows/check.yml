@@ -10,26 +10,45 @@ jobs:
         include:
           - os: ubuntu-latest
             target: js
+            toolchain: latest
+          - os: ubuntu-latest
+            target: js
+            toolchain: 1.0.0-rc2+ca74ebe6d
           - os: ubuntu-latest
             target: native
+            toolchain: latest
           - os: macos-15
             target: native
+            toolchain: latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install the public MoonBit toolchain
         run: |
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moon.sh"
-          bash "$RUNNER_TEMP/install-moon.sh"
+          bash "$RUNNER_TEMP/install-moon.sh" "${{ matrix.toolchain }}"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Build and test the reader
         run: |
+          command -v moon moonc
+          node -v
+          python --version
           moon version --all
+          grep version "$HOME/.moon/lib/core/moon.mod"
+          if [ "${{ matrix.toolchain }}" != latest ]; then
+            moon version --all | grep -F 'moonc v${{ matrix.toolchain }}'
+          fi
           moon update
+          moon tree --json
           moon check --target ${{ matrix.target }}
           moon build --target ${{ matrix.target }}
           moon test --target ${{ matrix.target }}
@@ -37,4 +56,10 @@ jobs:
         run: |
           python -m pip install -r tools/requirements.txt
           python tools/verify.py ${{ matrix.target }}
+          python tools/check_forward.py ${{ matrix.target }}
+          python tools/check_difat.py ${{ matrix.target }}
+          python tools/check_consumer.py ${{ matrix.target }} --local
+      - name: Check pinned Outlook samples
+        run: |
+          python tools/check_external.py ${{ matrix.target }}
           python tools/check_public_rtf.py ${{ matrix.target }}
