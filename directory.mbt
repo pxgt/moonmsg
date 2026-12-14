@@ -16,6 +16,8 @@ priv struct Compound {
   mini : Bytes
   mini_fat : Array[Int32]
   mut budget : Int32
+  mut rtf_budget : Int32
+  claimed : Map[Int32, Bool]
 }
 
 ///|
@@ -80,6 +82,8 @@ fn open_compound(b : Bytes) -> Compound raise MsgError {
     mini: f.read_blocks(root.start, Some(root.size)),
     mini_fat,
     budget: b.length(),
+    rtf_budget: 134217728,
+    claimed: Map([]),
   }
 }
 
@@ -89,7 +93,9 @@ fn Compound::children(
   parent : Entry,
 ) -> Map[String, Entry] raise MsgError {
   let result : Map[String, Entry] = Map([])
-  let seen : Map[Int32, Bool] = Map([])
+  // No directory entry may belong to two parent storages. This also
+  // detects cycles through embedded mail, beyond the local sibling tree.
+  let seen = self.claimed
   let pending = [parent.child]
   while !pending.is_empty() {
     let id = pending.pop().unwrap()

@@ -18,8 +18,39 @@ fn properties(
     raise Invalid("storage has no MSG property table")
   }
   let props = c.read_stream(entry)
+  // MS-OXMSG 2.4.1.2 uses 24 bytes. Some writers (including Aspose
+  // Email FOSS 26.3) retain the root's additional eight reserved bytes.
+  let header = if header == 24 &&
+    props.length() >= 32 &&
+    props.length() % 16 == 0 &&
+    dword(props, 24) == 0 &&
+    dword(props, 28) == 0 {
+    32
+  } else {
+    header
+  }
   guard props.length() >= header && (props.length() - header) % 16 == 0 else {
     raise Invalid("malformed MSG property table")
+  }
+  if header != 8 {
+    let mut recipients = 0
+    let mut attachments = 0
+    for key, e in members {
+      if key.has_prefix("__RECIP_VERSION1.0_#") ||
+        key.has_prefix("__ATTACH_VERSION1.0_#") {
+        guard e.kind == 1 else {
+          raise Invalid("expected recipient or attachment storage")
+        }
+        if key.has_prefix("__RECIP") {
+          recipients += 1
+        } else {
+          attachments += 1
+        }
+      }
+    }
+    guard recipients == dword(props, 16) && attachments == dword(props, 20) else {
+      raise Invalid("recipient or attachment count does not match storages")
+    }
   }
   let numbers : Map[Int32, Int32] = Map([])
   for i in 0..<((props.length() - header) / 16) {

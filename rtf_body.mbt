@@ -109,5 +109,14 @@ fn Properties::rtf_body(self : Properties) -> Bytes? raise MsgError {
   guard self.members.get("__SUBSTG1.0_10090102") is Some(entry) else {
     return None
   }
-  Some(unpack_rtf(self.compound.read_stream(entry)))
+  let stream = self.compound.read_stream(entry)
+  if stream.length() >= 8 && dword(stream, 4) > self.compound.rtf_budget {
+    raise Unsupported("aggregate RTF bodies exceed 128 MiB")
+  }
+  let data = unpack_rtf(stream)
+  guard data.length() <= self.compound.rtf_budget else {
+    raise Unsupported("aggregate RTF bodies exceed 128 MiB")
+  }
+  self.compound.rtf_budget -= data.length()
+  Some(data)
 }

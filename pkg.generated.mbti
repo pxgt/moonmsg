@@ -17,9 +17,17 @@ pub fn MsgError::reason(Self) -> String
 
 // Types and methods
 pub(all) struct Attachment {
+  index : Int
   filename : String?
   media_type : String?
   data : Bytes
+}
+
+pub(all) struct EmbeddedMessage {
+  index : Int
+  filename : String?
+  media_type : String?
+  message : Message
 }
 
 pub(all) struct Envelope {
@@ -38,6 +46,7 @@ pub(all) struct Envelope {
 pub(all) struct Message {
   envelope : Envelope
   attachments : Array[Attachment]
+  embedded : Array[EmbeddedMessage]
   rtf : Bytes?
 }
 
