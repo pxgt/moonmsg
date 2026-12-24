@@ -43,7 +43,9 @@ def expected():
 
 def as_index(report):
     mail = report["mail"]
-    obj = dict(title=mail["subject"], contacts=mail["recipients"], body=mail.get("text", mail.get("rtf_text")))
+    text = mail.get("text")
+    body = text if text is not None and text.strip() else mail.get("rtf_text", text)
+    obj = dict(title=mail["subject"], contacts=mail["recipients"], body=body)
     if "html" in mail:
         obj["html"] = mail["html"]
     if "embedded" in report:

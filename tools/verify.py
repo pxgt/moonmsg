@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 from aspose.email_foss import msg
+from preview_samples import check_previews
 from sample import BODY, FILES, SUBJECT, build
 from rtf_cases import verify_rtf
 
@@ -60,6 +61,7 @@ def index_and_extract(target, folder, path, payloads):
 
 def run_cases(target, root):
     verify_rtf(run, target, root)
+    check_previews(run, target, root)
     verify_encodings(target, root)
     small = root / "small"
     index_and_extract(target, small, build(small), FILES)

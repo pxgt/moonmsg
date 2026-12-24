@@ -3,9 +3,13 @@
 fn record_for(message : @msg.Message) -> Json {
   let record : Json = {
     "title": message.envelope.subject.map_or(Json::null(), Json::string),
-    "body": match message.envelope.text {
-      Some(s) => Json(s)
-      None => message.envelope.rtf_text.map_or(Json::null(), Json::string)
+    "body": match (message.envelope.text, message.envelope.rtf_text) {
+      // Only the index chooses a fallback. Keep nonblank text verbatim.
+      (Some(s), Some(rich)) if s.iter().all(c => c.is_whitespace()) =>
+        Json(rich)
+      (Some(s), _) => Json(s)
+      (None, Some(rich)) => Json(rich)
+      (None, None) => Json::null()
     },
     "contacts": Json(message.envelope.recipients),
   }
