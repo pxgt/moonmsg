@@ -9,10 +9,11 @@ import tempfile
 
 from check_forward import expected
 from forward import build, FILES, RTFS
+from preview_samples import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "Xpeng/moonmsg"
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 
 CHECK = r'''
 fn check_tree(m : @mail.Message) -> Json {
@@ -31,8 +32,12 @@ fn check_tree(m : @mail.Message) -> Json {
 
 fn main raise {
   let args = @env.args()
-  let message = @mail.parse(@fs.read_file_to_bytes(args[args.length() - 1]))
-  println(check_tree(message).stringify())
+  // Node and Native have different argv prefixes.
+  let first = args.search("--files").unwrap() + 1
+  for path in args[first:] {
+    let message = @mail.parse(@fs.read_file_to_bytes(path))
+    println(check_tree(message).stringify())
+  }
 }
 '''
 
@@ -90,8 +95,16 @@ def check(target, root, local):
     (client / "moon.pkg").write_text(pkg.replace("import {", 'import {\n  "moonbitlang/x/crypto",'), encoding="utf8")
     # Do not relink a just-executed reader.exe on Windows. Keep a distinct
     # build directory for the second program on every target.
-    full = ("moon", "run", ".", "--target", target, "--target-dir", str(root / "api-build"), "--", str(path))
-    assert json.loads(command(client, *full)) == want(expected_mail)
+    full = ("moon", "run", ".", "--target", target, "--target-dir", str(root / "api-build"),
+            "--", "--files", str(path))
+    samples = list(generate(root / "preview"))
+    assert len(samples) == 8
+    output = command(client, *full, *(str(p) for p, _, _ in samples))
+    results = [json.loads(line) for line in output.splitlines()]
+    assert len(results) == 9 and results[0] == want(expected_mail)
+    for actual, (p, raw, env) in zip(results[1:], samples):
+        assert actual == [env, [], [], raw.hex()], p.stem
+    print("PASS 8 public API previews, original text fields and RTF bytes")
     print("PASS README and independent public API: 4 envelopes, every part, 6 file byte strings, 2 RTF originals")
 
 

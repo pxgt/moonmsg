@@ -1,3 +1,10 @@
+# MoonMSG 0.2.2
+
+- Decode RTF byte runs using the selected font's explicit code page or Windows charset. Restore the prior font at group boundaries and the default font on `\plain`.
+- Select the Unicode `\*\ud` arm of an `\upr` pair once. Keep the ANSI text if the Unicode arm is absent.
+- Fall back to the RTF preview in the indexing example when a message or embedded message has a blank plain-text property. The public API keeps the original properties and RTF bytes.
+- Verify eight synthetic messages through the CLI, search example and independent consumer. Exercise 13 font charsets in one paragraph and an embedded multilingual reply.
+
 # MoonMSG 0.2.1
 
 Build the independent consumer in a separate output directory from the README example. This avoids an intermittent MSVC LNK1104 when relinking a just-run executable on Windows. Public library and CLI behavior are unchanged.

@@ -2,7 +2,7 @@
 
 MoonMSG 是一个读取二进制 Outlook `.msg` 邮件的 MoonBit 库，附带命令行。可以提取正文给文档系统建立索引，逐字节导出工单附件，或为一批归档邮件生成清单。运行时无需 Outlook、Python 或网络。
 
-**0.2.1**　[源码](https://github.com/pxgt/moonmsg) · [Mooncakes](https://mooncakes.io/docs/Xpeng/moonmsg@0.2.1) · [实际 ZIP](https://download.mooncakes.io/user/Xpeng/moonmsg/0.2.1.zip) · [变更说明](CHANGELOG.md)
+**0.2.2**　[源码](https://github.com/pxgt/moonmsg) · [Mooncakes](https://mooncakes.io/docs/Xpeng/moonmsg@0.2.2) · [实际 ZIP](https://download.mooncakes.io/user/Xpeng/moonmsg/0.2.2.zip) · [变更说明](CHANGELOG.md)
 
 ## 第一次运行
 
@@ -38,9 +38,26 @@ moon run examples/index --target js -- samples-generated/rtf-only.msg
 moon run cmd/moonmsg --target js -- extract samples-generated/rtf-only.msg samples-generated/rtf-export
 ```
 
-`mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。检索预览处理正文分组、段落、Unicode 与其备用字符、消息中 RTF 声明的 ANSI 代码页及十六进制转义，跳过隐藏文字、字体表、图片与二进制区段。版面保真读取使用导出的 RTF 原文。压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
+`mail.rtf_text` 和索引的 `body` 应有两行，第一行为 `First bold`，第二行为 `Café 你好`。导出目录的 `body.rtf` 与压缩前的字节一致。库调用方从 `Message.rtf` 取得这些字节；`Envelope.text` 和 `Envelope.html` 继续表示原生纯文本与 HTML。若 RTF 排版解析出现错误或超出预览限制，仍可导出原文，此时缺少 `rtf_text`。损坏的压缩流报错。检索预览处理正文分组、段落、Unicode 与其备用字符、代码页及十六进制转义。隐藏文字、字体名称、图片与二进制区段不会进入索引。版面保真读取使用导出的 RTF 原文。压缩协议的固定字典见 [来源声明](NOTICE.md) 和 [MS-OXRTFCP 15.0](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxrtfcp/65dfe2df-1b69-43fc-8ebd-21819a7463fb)。
 
 另可执行 `python tools/check_public_rtf.py js`。脚本临时下载固定版本的 [Apache POI Outlook 3.0 样本](https://github.com/apache/poi/blob/9af0ab6b9eadf71f7a3f1ea1a8877d286f112e1c/test-data/hsmf/outlook_30_msg.msg)，核对原件摘要，再与独立读取器取得的 25,200 字节 RTF 正文比较。
+
+### 核对多语言与空白正文
+
+运行 `python tools/preview_samples.py samples-generated/preview`，在新目录生成 8 封合成邮件。以 `east-asian-font.msg` 为例，运行 `moon run examples/index --target js -- samples-generated/preview/east-asian-font.msg` 应得到 `ID: 你好 END`。`python tools/verify.py js` 会独立生成并逐封核对信封、索引、导出清单及 RTF 字节，另测同一段落的 13 种字符集和转发中的空白正文。
+
+| 文件名，不含 `.msg` | 索引 `body` 应包含的完整文本 |
+| --- | --- |
+| `basic` | 两行，依次为 `你好` 和 `学习` |
+| `unicode-pair` | `ID 😀` 后接一个制表符和 `X` |
+| `east-asian-font`、`cyrillic-font` | 分别为 `ID: 你好 END`、`ID: Привет END` |
+| `empty-plain`、`space-plain` | 两行，依次为 `Case 42` 和 `Answer` |
+| `alternate` | `Price €` |
+| `multilingual-control` | `Привет` |
+
+字体编号 `\fN` 在分组内生效，离开分组恢复父级设置，`\plain` 恢复默认字体。显式 `\cpgN` 优先于字体的 `\fcharsetN`。已映射的字符集编号为 0、128、129、134、136、161、162、163、177、178、186、204、238。未映射时沿用文档代码页。`\upr` 紧邻的两个分支中，第二个为 `\*\ud` 时只取 Unicode 文本，否则保留第一段。详见 [RTF 字体表及 Unicode 规则](https://latex2rtf.sourceforge.net/rtfspec_6.html)。
+
+索引示例在每层邮件优先使用非空白纯文本，保留首尾空格。纯文本缺失、为空或全为空白且存在 RTF 预览时，索引采用该预览。库仍保留原生 `text`、`html` 和独立的 `rtf_text`。只有 HTML 的邮件可读取索引的 `html` 字段。
 
 ### 导出一张工单的全部附件
 
@@ -80,7 +97,7 @@ moon run cmd/moonmsg --target js -- inventory README.md samples-generated/invoic
 
 ## 在独立项目中使用库
 
-在仓库外新建一个 MoonBit 可执行模块，执行 `moon add moonbitlang/x@0.5.5` 和 `moon add Xpeng/moonmsg@0.2.1`，把下面两段分别放入该模块的 `moon.pkg` 和 `main.mbt`。
+在仓库外新建一个 MoonBit 可执行模块，执行 `moon add moonbitlang/x@0.5.5` 和 `moon add Xpeng/moonmsg@0.2.2`，把下面两段分别放入该模块的 `moon.pkg` 和 `main.mbt`。
 
 ```moonbit
 import {
@@ -118,11 +135,11 @@ python tools/check_external.py js
 
 在有 C 工具链的环境里可将上述目标替换为 `native`。Windows Native 使用 Visual Studio x64 开发者命令提示符。检查脚本用 msgforge 和 Aspose.Email FOSS 分别生成 MSG，用独立读取器、原始明文字段和 Python 标准库的 SHA-256 核对输出，覆盖两个同名附件、4095/4096 字节分界、空附件、密送、多层嵌套与损坏分支拒绝、二次导出及批量盘点。线上运行记录见 [GitHub Actions](https://github.com/pxgt/moonmsg/actions)。
 
-独立消费者在全新模块中核对 registry 版本、运行 README 示例，并逐项核对四封邮件、六个文件的全部字节和两份 RTF。发布前 CI 的 `--local` 只用于测试待发布源码。外部测试脚本会下载固定 [Apache POI 邮件](https://github.com/apache/poi/tree/9af0ab6b9eadf71f7a3f1ea1a8877d286f112e1c/test-data/hsmf)，先核验 SHA-256，再与独立解析的主题、正文及附件字节比较。样本仅在临时目录中处理。Linux 还会在内层写入时触发真实路径长度错误，确认已创建的文件和目录被清理。
+独立消费者在全新模块中核对 registry 版本、运行 README 示例，并逐项核对四封邮件、六个文件的全部字节和两份 RTF。另对上述 8 封邮件逐一检查公开 API 的预览、原生纯文本属性和原始 RTF 字节。发布前 CI 的 `--local` 只用于测试待发布源码。外部测试脚本会下载固定 [Apache POI 邮件](https://github.com/apache/poi/tree/9af0ab6b9eadf71f7a3f1ea1a8877d286f112e1c/test-data/hsmf)，先核验 SHA-256，再与独立解析的主题、正文及附件字节比较。样本仅在临时目录中处理。Linux 还会在内层写入时触发真实路径长度错误，确认已创建的文件和目录被清理。
 
 ## 支持范围与来源
 
-### 0.2.1 兼容范围
+### 0.2.2 兼容范围
 
 本期实现微软 **MS-OXMSG 修订版 18.0（2025-05-20）中普通邮件的只读流程**，底层按照 **MS-CFB 修订版 13.0（2026-10-26）** 读取 v3/v4 容器。交付对象是 `IPM.Note` 邮件及嵌套转发邮件。其他 Outlook 项目类型（联系人、约会、任务）、MSG 写回和界面渲染均在本期范围之外。[MS-OXMSG 修订记录](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/b046868c-9fbf-41ae-9ffb-8de2bd4eec82) · [MS-CFB 修订记录](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b)
 
