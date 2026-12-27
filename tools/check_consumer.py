@@ -13,7 +13,7 @@ from preview_samples import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "Xpeng/moonmsg"
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 
 CHECK = r'''
 fn check_tree(m : @mail.Message) -> Json {

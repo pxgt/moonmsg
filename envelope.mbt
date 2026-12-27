@@ -1,9 +1,10 @@
 ///|
+#derive(Debug, ToJson)
 pub(all) struct Recipient {
   kind : String
   name : String?
   address : String?
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend Recipient with @debug.Debug::{to_repr}
@@ -12,6 +13,7 @@ pub extend Recipient with @debug.Debug::{to_repr}
 pub extend Recipient with ToJson::{to_json}
 
 ///|
+#derive(Debug, ToJson)
 pub(all) struct Envelope {
   message_class : String
   subject : String?
@@ -23,7 +25,7 @@ pub(all) struct Envelope {
   has_html : Bool
   has_rtf : Bool
   rtf_text : String?
-} derive(Debug, ToJson)
+}
 
 ///|
 pub extend Envelope with @debug.Debug::{to_repr}

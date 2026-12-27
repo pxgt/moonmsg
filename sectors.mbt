@@ -1,8 +1,9 @@
 ///|
+#derive(Debug)
 pub suberror MsgError {
   Invalid(String)
   Unsupported(String)
-} derive(Debug)
+}
 
 ///|
 pub extend MsgError with @debug.Debug::{to_repr}

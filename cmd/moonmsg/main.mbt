@@ -1,20 +1,22 @@
 ///|
+#derive(ToJson)
 priv struct FileInfo {
   filename : String?
   media_type : String?
   output : String
   size : Int32
   sha256 : String
-} derive(ToJson)
+}
 
 ///|
+#derive(ToJson)
 priv struct EmbeddedInfo {
   filename : String?
   media_type : String?
   index : Int32
   output : String
   message : Json
-} derive(ToJson)
+}
 
 ///|
 priv struct ExportLog {

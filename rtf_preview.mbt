@@ -192,7 +192,7 @@ fn visible_rtf(source : Bytes) -> String raise MsgError {
               parents.push((group, None))
               pos = body
             } else {
-              outer.write_bytes(out.to_bytes())
+              outer.write_bytesview(out.to_bytes())
             }
             out = outer
           }

@@ -1,3 +1,9 @@
+# MoonMSG 0.2.3
+
+- Use MoonBit 1.0.0-rc3 syntax and the current buffer API for RTF fallback bytes. The public API and message output are unchanged.
+- Check formatting, reject compiler warnings and run both debug and release tests in CI. The fixed compiler job now uses rc3.
+- Separate Python verification scripts from the GitHub language breakdown. All sample generators and independent checks remain available.
+
 # MoonMSG 0.2.2
 
 - Decode RTF byte runs using the selected font's explicit code page or Windows charset. Restore the prior font at group boundaries and the default font on `\plain`.

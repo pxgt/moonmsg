@@ -1,36 +1,39 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Xpeng/moonmsg"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn parse(Bytes, fallback_codepage? : Int) -> Message raise MsgError
+pub fn parse(Bytes, fallback_codepage? : Int32) -> Message raise MsgError
 
 // Errors
+#derive(@debug.Debug)
 pub suberror MsgError {
   Invalid(String)
   Unsupported(String)
-} derive(@debug.Debug)
+}
 pub fn MsgError::reason(Self) -> String
 pub fn MsgError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 pub(all) struct Attachment {
-  index : Int
+  index : Int32
   filename : String?
   media_type : String?
   data : Bytes
 }
 
 pub(all) struct EmbeddedMessage {
-  index : Int
+  index : Int32
   filename : String?
   media_type : String?
   message : Message
 }
 
+#derive(@debug.Debug, @json.ToJson)
 pub(all) struct Envelope {
   message_class : String
   subject : String?
@@ -42,8 +45,8 @@ pub(all) struct Envelope {
   has_html : Bool
   has_rtf : Bool
   rtf_text : String?
-} derive(ToJson, @debug.Debug)
-pub fn Envelope::to_json(Self) -> Json
+}
+pub fn Envelope::to_json(Self) -> @json.Json
 pub fn Envelope::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Message {
@@ -53,12 +56,13 @@ pub(all) struct Message {
   rtf : Bytes?
 }
 
+#derive(@debug.Debug, @json.ToJson)
 pub(all) struct Recipient {
   kind : String
   name : String?
   address : String?
-} derive(ToJson, @debug.Debug)
-pub fn Recipient::to_json(Self) -> Json
+}
+pub fn Recipient::to_json(Self) -> @json.Json
 pub fn Recipient::to_repr(Self) -> @debug.Repr
 
 // Type aliases

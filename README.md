@@ -2,11 +2,13 @@
 
 MoonMSG 是一个读取二进制 Outlook `.msg` 邮件的 MoonBit 库，附带命令行。可以提取正文给文档系统建立索引，逐字节导出工单附件，或为一批归档邮件生成清单。运行时无需 Outlook、Python 或网络。
 
-**0.2.2**　[源码](https://github.com/pxgt/moonmsg) · [Mooncakes](https://mooncakes.io/docs/Xpeng/moonmsg@0.2.2) · [实际 ZIP](https://download.mooncakes.io/user/Xpeng/moonmsg/0.2.2.zip) · [变更说明](CHANGELOG.md)
+**0.2.3**　[源码](https://github.com/pxgt/moonmsg) · [Mooncakes](https://mooncakes.io/docs/Xpeng/moonmsg@0.2.3) · [实际 ZIP](https://download.mooncakes.io/user/Xpeng/moonmsg/0.2.3.zip) · [变更说明](CHANGELOG.md)
 
 ## 第一次运行
 
-安装 [MoonBit](https://www.moonbitlang.com/download) 和 Node.js 24。CI 同时使用官方默认渠道和固定版本 1.0.0-rc2+ca74ebe6d，可将该版本作为参数传给[官方安装脚本](https://cli.moonbitlang.com/install/unix.sh)。解压发布包后可跳过克隆，直接在 moon.mod 所在目录运行。以下命令在仓库根目录执行。Python 3.12 或 3.13 仅用于生成合成邮件及独立对照测试，建议在虚拟环境中安装依赖。
+使用 [MoonBit](https://www.moonbitlang.com/download) 和 Node.js 24。运行 `moon version --all`，确认 `moonc` 为 1.0.0-rc3 或更高版本。CI 测试官方默认渠道和固定的 `1.0.0-rc3+59b6157b9`，在 Linux 可将该版本作为参数传给[官方安装脚本](https://cli.moonbitlang.com/install/unix.sh)。解压发布包后可跳过克隆，在 moon.mod 所在目录运行以下命令。
+
+MoonBit 实现邮件解析、正文解码、附件提取和索引。Native 通过一个 C 函数创建目录。仅在生成示例邮件和独立验证时才需要 Python 3.12 或 3.13，建议使用虚拟环境。GitHub 语言统计排除了 `tools/check_*.py` 和 `tools/verify.py`，这些脚本随仓库提供并由 CI 执行。
 
 ```sh
 git clone https://github.com/pxgt/moonmsg.git
@@ -97,7 +99,7 @@ moon run cmd/moonmsg --target js -- inventory README.md samples-generated/invoic
 
 ## 在独立项目中使用库
 
-在仓库外新建一个 MoonBit 可执行模块，执行 `moon add moonbitlang/x@0.5.5` 和 `moon add Xpeng/moonmsg@0.2.2`，把下面两段分别放入该模块的 `moon.pkg` 和 `main.mbt`。
+在仓库外新建一个 MoonBit 可执行模块，执行 `moon add moonbitlang/x@0.5.5` 和 `moon add Xpeng/moonmsg@0.2.3`，把下面两段分别放入该模块的 `moon.pkg` 和 `main.mbt`。
 
 ```moonbit
 import {
@@ -123,9 +125,11 @@ fn main raise {
 ## 独立核对
 
 ```sh
-moon check --target js
+moon fmt --check
+moon check --target js --deny-warn
 moon build --target js
 moon test --target js
+moon test --target js --release
 python tools/verify.py js
 python tools/check_forward.py js
 python tools/check_difat.py js
@@ -139,7 +143,7 @@ python tools/check_external.py js
 
 ## 支持范围与来源
 
-### 0.2.2 兼容范围
+### 0.2.3 兼容范围
 
 本期实现微软 **MS-OXMSG 修订版 18.0（2025-05-20）中普通邮件的只读流程**，底层按照 **MS-CFB 修订版 13.0（2026-10-26）** 读取 v3/v4 容器。交付对象是 `IPM.Note` 邮件及嵌套转发邮件。其他 Outlook 项目类型（联系人、约会、任务）、MSG 写回和界面渲染均在本期范围之外。[MS-OXMSG 修订记录](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/b046868c-9fbf-41ae-9ffb-8de2bd4eec82) · [MS-CFB 修订记录](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b)
 

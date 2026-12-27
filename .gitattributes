@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Exclude the independent Python test harness from language statistics.
+# Sample generators remain counted. CI still runs all checks.
+tools/check_*.py -linguist-detectable
+tools/verify.py -linguist-detectable
